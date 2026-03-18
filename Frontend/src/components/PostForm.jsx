@@ -4,25 +4,35 @@ import useUserStore from '@/stores/userStore'
 import { PhotoIcon } from '@/icon'
 import AppPicture from './AppPicture'
 import axios from 'axios'
+import uploadCloud from '@/utils/uploadCloud'
+import { toast } from 'react-toastify'
+import usePostStore from '@/stores/postStore'
+
 
 function PostForm() {
   const user = useUserStore(state => state.user)
+  const createPost = usePostStore(state => state.createPost)
   const [addPic, setAddPic] = useState(false)
-  const [ file, setFile] = useState(null)
+  const [file, setFile] = useState(null)
+  const [message, setMessage] = useState('')
+  const [loading, setLoading] = useState(false)
 
   const hdlCreatePost = async () => {
     let imageUrl = ''
+    setLoading(true)
     try {
-      if(file){
-        const formData = new FormData()
-        formData.append('file', file)
-        formData.append('upload_preset', 'upload')
-        const resp = await axios.post('https://api.cloudinary.com/v1_1/dlqrcjic8/image/upload', formData)
-        imageUrl = resp.data.secure_url
-        console.log(imageUrl)
+      if (file) {
+        imageUrl = await uploadCloud(file)
       }
+      const body = { message: message, image: imageUrl }
+      const resp = await createPost(body)
+      setLoading(false)
+      document.getElementById('postForm').close()
     } catch (error) {
-      console.log(error)
+      console.dir(error)
+      const errMsg = error.response?.data.message || error.message
+      toast.error(errMsg)
+      setLoading(false)
     }
   }
 
@@ -45,9 +55,12 @@ function PostForm() {
       </div>
       <textarea className='textarea textarea-ghost w-full'
         placeholder={`what do you think? ${user.firstName}`}
+        value={message}
+        onChange={e => setMessage(e.target.value)}
+        rows={message.split('\n').length}
       ></textarea>
       {addPic &&
-        <AppPicture file={file} setFile={setFile}/>
+        <AppPicture file={file} setFile={setFile} />
       }
 
       <div className="flex border rounded-lg p-2 justify-between items-center">
@@ -59,7 +72,11 @@ function PostForm() {
           <PhotoIcon className='w-7' />
         </div>
       </div>
-      <button className='btn btn-sm btn-primary' onClick={hdlCreatePost}>Create Post</button>
+      <button className='btn btn-sm btn-primary' onClick={hdlCreatePost}
+        disabled={loading || !message.trim() && !file}
+      >Create Post
+        {loading && <span className="loading loading-dots loading-sm"></span>}
+      </button>
     </div>
   )
 }

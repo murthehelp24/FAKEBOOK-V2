@@ -5,6 +5,7 @@ import commentRoute from './routes/comment.routes.js'
 import notFoundMiddleware from './middlewares/notFound.middleware.js'
 import errorMiddleware from './middlewares/error.middleware.js'
 import cors from 'cors'
+import authenticate from './middlewares/auth.middleware.js'
 
 const app = express()
 app.use(express.json())
@@ -17,7 +18,7 @@ app.use(cors({
 
 app.use('/api/auth', authRoute)
 
-app.use('/api/post', postRoute)
+app.use('/api/post', authenticate, postRoute)
 
 app.use('/api/comment', commentRoute)
 
